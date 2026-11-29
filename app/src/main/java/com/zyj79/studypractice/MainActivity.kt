@@ -38,7 +38,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.zyj79.studypractice.data.QuestionEntity
 import com.zyj79.studypractice.data.QuestionSeeder
 import com.zyj79.studypractice.data.StudyDatabase
 
@@ -60,8 +59,9 @@ private fun StudyPracticeApp(database: StudyDatabase) {
 
     val entities by database.questionDao().observeAll().collectAsStateWithLifecycle(initialValue = emptyList())
     val questions = entities.map { entity ->
-        val type = QuestionType.valueOf(entity.type)
-        val options = StringListConverterCompat.decode(entity.optionsJson)
+        val type = runCatching { QuestionType.valueOf(entity.type) }.getOrDefault(QuestionType.SINGLE)
+        val options = if (entity.optionsJson.isBlank()) emptyList()
+        else entity.optionsJson.split("\u001F").filter { it.isNotBlank() }
         DisplayQuestion(entity.id, type, entity.prompt, options, entity.answer, entity.explanation)
     }
 
@@ -84,7 +84,7 @@ private fun StudyPracticeApp(database: StudyDatabase) {
                 SearchBox(value = search, onValueChange = { search = it })
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = selectedType == null, onClick = { selectedType = null }, label = { Text("全部") })
-                    QuestionType.values().forEach { type ->
+                    QuestionType.entries.forEach { type ->
                         FilterChip(selected = selectedType == type, onClick = { selectedType = type }, label = { Text(type.label) })
                     }
                 }
@@ -106,10 +106,6 @@ private fun StudyPracticeApp(database: StudyDatabase) {
 }
 
 private data class DisplayQuestion(val id: Int, val type: QuestionType, val prompt: String, val options: List<String>, val answer: String, val explanation: String)
-
-private object StringListConverterCompat {
-    fun decode(value: String): List<String> = value.takeIf { it.isNotBlank() }?.split("\u001F")?.filter { it.isNotEmpty() } ?: emptyList()
-}
 
 @Composable
 private fun SummaryCard() {

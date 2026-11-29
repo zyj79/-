@@ -3,11 +3,17 @@
 基于 Jetpack Compose 和 Room 的中文 Android 刷题应用原型。
 
 第一阶段提供题库浏览、关键词搜索、题型筛选和答案解析展示。
-第二阶段将首次启动时自动初始化示例题目并通过 Room 持久化，题目由数据库 Flow 观察并实时刷新。
+第二阶段通过 Room 持久化题目，并在首次启动时自动初始化示例数据。
 
-## 运行
+## 验证
 
-使用 Android Studio 打开仓库根目录，安装 Android SDK 35，并同步 Gradle。应用最低支持 Android 7.0（API 24）。首次运行会在本地 SQLite 数据库中创建题库。
+在 Android Studio 中运行以下 Gradle task：
+
+```shell
+./gradlew :app:assembleDebug
+```
+
+首次运行会在本地 SQLite 数据库中创建题库；关闭并重新打开应用后，数据仍保留。
 
 ## 当前范围
 
