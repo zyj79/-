@@ -13,6 +13,12 @@ public interface QuizDao {
     @Query("SELECT * FROM questions ORDER BY id ASC")
     List<QuestionEntity> getAllQuestions();
 
+    @Query("SELECT * FROM questions ORDER BY RANDOM() LIMIT :limit")
+    List<QuestionEntity> getRandomQuestions(int limit);
+
+    @Query("SELECT COUNT(*) FROM questions")
+    int getQuestionCount();
+
     @Insert
     void insertQuestions(List<QuestionEntity> questions);
 
