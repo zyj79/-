@@ -3,7 +3,6 @@ package com.zyj79.studypractice
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,12 +14,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -92,7 +89,7 @@ private fun StudyPracticeApp() {
                 SummaryCard()
                 SearchBox(value = search, onValueChange = { search = it })
                 Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     FilterChip(selected = selectedType == null, onClick = { selectedType = null }, label = { Text("全部") })
@@ -100,23 +97,15 @@ private fun StudyPracticeApp() {
                         FilterChip(selected = selectedType == type, onClick = { selectedType = type }, label = { Text(type.label) })
                     }
                 }
-                Text("题库 · ${visibleQuestions.size} 题", fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = Color(0xFF172033))
+                Text("题库 · ${visibleQuestions.size} 题", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
                 if (visibleQuestions.isEmpty()) {
                     Text("没有找到匹配的题目，试试其他关键词。", color = Color(0xFF6B7280), modifier = Modifier.padding(vertical = 24.dp))
                 } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
+                    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(visibleQuestions, key = { it.id }) { question ->
-                            QuestionCard(
-                                question = question,
-                                answerVisible = question.id in revealed,
-                                onToggleAnswer = {
-                                    revealed = if (question.id in revealed) revealed - question.id else revealed + question.id
-                                }
-                            )
+                            QuestionCard(question, question.id in revealed, {
+                                revealed = if (question.id in revealed) revealed - question.id else revealed + question.id
+                            })
                         }
                     }
                 }
@@ -127,16 +116,8 @@ private fun StudyPracticeApp() {
 
 @Composable
 private fun SummaryCard() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF315EFB))
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF315EFB))) {
+        Row(modifier = Modifier.fillMaxWidth().padding(20.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column {
                 Text("今日继续学习", color = Color.White.copy(alpha = 0.82f), fontSize = 14.sp)
                 Spacer(Modifier.height(6.dp))
@@ -150,10 +131,7 @@ private fun SummaryCard() {
 @Composable
 private fun SearchBox(value: String, onValueChange: (String) -> Unit) {
     Surface(shape = RoundedCornerShape(14.dp), color = Color.White, shadowElevation = 1.dp) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("⌕", color = Color(0xFF6B7280), fontSize = 22.sp)
             Spacer(Modifier.padding(horizontal = 4.dp))
             BasicTextField(
@@ -173,23 +151,16 @@ private fun SearchBox(value: String, onValueChange: (String) -> Unit) {
 
 @Composable
 private fun QuestionCard(question: Question, answerVisible: Boolean, onToggleAnswer: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(question.type.label, color = Color(0xFF315EFB), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            Text(question.prompt, color = Color(0xFF172033), fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 24.sp)
-            question.options.forEach { option ->
-                Text(option, color = Color(0xFF4B5563), fontSize = 14.sp, lineHeight = 20.sp)
-            }
+            Text(question.prompt, color = Color(0xFF172033), fontWeight = FontWeight.Medium, fontSize = 16.sp)
+            question.options.forEach { option -> Text(option, color = Color(0xFF4B5563), fontSize = 14.sp) }
             if (answerVisible) {
                 Surface(color = Color(0xFFF0F4FF), shape = RoundedCornerShape(12.dp)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("答案：${question.answer}", color = Color(0xFF2449C6), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                        Text(question.explanation, color = Color(0xFF4B5563), fontSize = 13.sp, lineHeight = 19.sp)
+                        Text("答案：${question.answer}", color = Color(0xFF2449C6), fontWeight = FontWeight.SemiBold)
+                        Text(question.explanation, color = Color(0xFF4B5563), fontSize = 13.sp)
                     }
                 }
             }
