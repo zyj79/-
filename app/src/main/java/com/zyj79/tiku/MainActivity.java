@@ -12,6 +12,7 @@ import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -19,7 +20,6 @@ import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.ScrollView;
 import android.widget.Spinner;
-import android.widget.ArrayAdapter;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -63,9 +63,7 @@ public class MainActivity extends Activity {
                 stored = quizDao.getAllQuestions();
             }
             List<Question> loaded = new ArrayList<>();
-            for (QuestionEntity entity : stored) {
-                loaded.add(toQuestion(entity));
-            }
+            for (QuestionEntity entity : stored) loaded.add(toQuestion(entity));
             int attempts = quizDao.getAttemptCount();
             int correct = quizDao.getCorrectAttemptCount();
             runOnUiThread(() -> {
@@ -73,14 +71,12 @@ public class MainActivity extends Activity {
                 questions.addAll(loaded);
                 attemptCount = attempts;
                 correctCount = correct;
-                if (questions.isEmpty()) {
-                    showDatabaseError("题库为空，请重新启动应用。");
-                    return;
-                }
                 questionIndex = Math.min(questionIndex, questions.size() - 1);
                 if (managingQuestions) renderQuestionManager();
-                else render();
-                if (!managingQuestions) loadMistakesForCurrentQuestion();
+                else {
+                    render();
+                    loadMistakesForCurrentQuestion();
+                }
             });
         });
     }
@@ -95,16 +91,13 @@ public class MainActivity extends Activity {
         List<QuestionEntity> samples = new ArrayList<>();
         samples.add(new QuestionEntity("单选题", "Android 应用中，负责显示界面并与用户交互的基础组件通常是什么？",
                 QuizConverters.stringsToJson(Arrays.asList("Activity", "BroadcastReceiver", "ContentProvider", "Service")),
-                QuizConverters.integersToJson(Arrays.asList(0)),
-                "Activity 通常负责一个可交互的界面；其他组件分别处理广播、数据共享和后台任务。"));
+                QuizConverters.integersToJson(Arrays.asList(0)), "Activity 通常负责一个可交互的界面；其他组件分别处理广播、数据共享和后台任务。"));
         samples.add(new QuestionEntity("多选题", "以下哪些属于常见的 Android 应用组件？（多选）",
                 QuizConverters.stringsToJson(Arrays.asList("Activity", "Service", "BroadcastReceiver", "CSS Selector")),
-                QuizConverters.integersToJson(Arrays.asList(0, 1, 2)),
-                "Android 四大组件包括 Activity、Service、BroadcastReceiver 和 ContentProvider。"));
+                QuizConverters.integersToJson(Arrays.asList(0, 1, 2)), "Android 四大组件包括 Activity、Service、BroadcastReceiver 和 ContentProvider。"));
         samples.add(new QuestionEntity("判断题", "AndroidManifest.xml 可以声明应用组件。",
                 QuizConverters.stringsToJson(Arrays.asList("正确", "错误")),
-                QuizConverters.integersToJson(Arrays.asList(0)),
-                "Manifest 用于声明应用组件、权限及应用的基本信息。"));
+                QuizConverters.integersToJson(Arrays.asList(0)), "Manifest 用于声明应用组件、权限及应用的基本信息。"));
         return samples;
     }
 
@@ -115,10 +108,6 @@ public class MainActivity extends Activity {
     }
 
     private void render() {
-        if (questions.isEmpty()) {
-            renderLoading();
-            return;
-        }
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         LinearLayout page = new LinearLayout(this);
@@ -126,7 +115,6 @@ public class MainActivity extends Activity {
         page.setPadding(dp(22), dp(18), dp(22), dp(28));
         page.setBackgroundColor(Color.rgb(245, 247, 251));
         scroll.addView(page);
-
         page.addView(text("中文刷题", 28, Color.rgb(28, 38, 58), true));
         page.addView(text("练习记录会自动保存在本机", 14, Color.rgb(105, 117, 139), false), gapParams(4, 12));
 
@@ -144,9 +132,8 @@ public class MainActivity extends Activity {
         page.addView(importButton, matchWrapParams(0, 12));
 
         Question q = questions.get(questionIndex);
-        page.addView(text("题目 " + (questionIndex + 1) + " / " + questions.size()
-                + "    ·    " + q.getType(), 14, Color.rgb(56, 103, 214), true), gapParams(0, 10));
-
+        page.addView(text("题目 " + (questionIndex + 1) + " / " + questions.size() + "    ·    " + q.getType(),
+                14, Color.rgb(56, 103, 214), true), gapParams(0, 10));
         TextView prompt = text(q.getPrompt(), 20, Color.rgb(28, 38, 58), true);
         prompt.setPadding(dp(16), dp(16), dp(16), dp(16));
         prompt.setBackgroundColor(Color.WHITE);
@@ -191,8 +178,7 @@ public class MainActivity extends Activity {
         feedback.setPadding(dp(4), dp(12), dp(4), dp(12));
         if (answered) {
             boolean correct = selected.equals(new HashSet<>(q.getCorrectOptionIndexes()));
-            feedback.setText((correct ? "回答正确！" : "回答错误。正确答案：" + answerLabels(q))
-                    + "\n" + q.getExplanation());
+            feedback.setText((correct ? "回答正确！" : "回答错误。正确答案：" + answerLabels(q)) + "\n" + q.getExplanation());
             feedback.setTextColor(correct ? Color.rgb(36, 124, 81) : Color.rgb(184, 70, 55));
         }
         page.addView(feedback, matchWrapParams(0, 4));
@@ -212,9 +198,8 @@ public class MainActivity extends Activity {
             }
         });
         page.addView(submitButton, matchWrapParams(0, 8));
-        TextView score = text("累计答对 " + correctCount + " / " + attemptCount
-                + " 次    ·    本题错答 " + currentQuestionMistakes + " 次", 13,
-                Color.rgb(105, 117, 139), false);
+        TextView score = text("累计答对 " + correctCount + " / " + attemptCount + " 次    ·    本题错答 "
+                + currentQuestionMistakes + " 次", 13, Color.rgb(105, 117, 139), false);
         score.setGravity(Gravity.CENTER);
         page.addView(score, gapParams(8, 0));
         setContentView(scroll);
@@ -227,7 +212,6 @@ public class MainActivity extends Activity {
         page.setPadding(dp(20), dp(16), dp(20), dp(28));
         page.setBackgroundColor(Color.rgb(245, 247, 251));
         scroll.addView(page);
-
         page.addView(text("题库管理", 26, Color.rgb(28, 38, 58), true));
         page.addView(text("共 " + questions.size() + " 道题目", 14, Color.rgb(105, 117, 139), false), gapParams(4, 12));
 
@@ -247,22 +231,17 @@ public class MainActivity extends Activity {
         actions.addView(add, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         page.addView(actions, matchWrapParams(0, 10));
 
-        if (questions.isEmpty()) {
-            page.addView(text("题库暂无题目", 16, Color.GRAY, false), gapParams(16, 0));
-        }
         for (Question question : new ArrayList<>(questions)) {
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(dp(12), dp(10), dp(12), dp(8));
             card.setBackgroundColor(Color.WHITE);
-            TextView heading = text(question.getType(), 13, Color.rgb(56, 103, 214), true);
-            card.addView(heading);
+            card.addView(text(question.getType(), 13, Color.rgb(56, 103, 214), true));
             TextView prompt = text(question.getPrompt(), 16, Color.rgb(28, 38, 58), true);
             prompt.setMaxLines(3);
             card.addView(prompt, gapParams(4, 4));
-            card.addView(text("选项 " + question.getOptions().size() + " 个 · 答案 "
-                    + answerLabels(question), 13, Color.rgb(105, 117, 139), false));
-
+            card.addView(text("选项 " + question.getOptions().size() + " 个 · 答案 " + answerLabels(question),
+                    13, Color.rgb(105, 117, 139), false));
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             Button edit = new Button(this);
@@ -283,19 +262,17 @@ public class MainActivity extends Activity {
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(dp(20), dp(8), dp(20), dp(4));
-        Spinner type = new Spinner(this);
         String[] types = {"单选题", "多选题", "判断题"};
+        Spinner type = new Spinner(this);
         type.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, types));
         EditText prompt = field("题干", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         EditText options = field("每行一个选项，例如：选项一\n选项二", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         options.setMinLines(3);
-        EditText answers = field("正确答案序号，从 1 开始；多选用逗号分隔，例如：1,3", InputType.TYPE_CLASS_TEXT);
+        EditText answers = field("正确答案序号，从 1 开始；多选用逗号分隔", InputType.TYPE_CLASS_TEXT);
         EditText explanation = field("解析（可选）", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         explanation.setMinLines(2);
-
         if (existing != null) {
-            int typePosition = Arrays.asList(types).indexOf(existing.getType());
-            type.setSelection(Math.max(typePosition, 0));
+            type.setSelection(Math.max(Arrays.asList(types).indexOf(existing.getType()), 0));
             prompt.setText(existing.getPrompt());
             options.setText(String.join("\n", existing.getOptions()));
             List<String> answerNumbers = new ArrayList<>();
@@ -311,36 +288,31 @@ public class MainActivity extends Activity {
         form.addView(options, matchWrapParams(6, 2));
         form.addView(answers, matchWrapParams(6, 2));
         form.addView(explanation, matchWrapParams(6, 2));
-
         ScrollView container = new ScrollView(this);
         container.addView(form);
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(existing == null ? "新增题目" : "编辑题目")
-                .setView(container)
-                .setNegativeButton("取消", null)
-                .setPositiveButton("保存", null)
-                .create();
+                .setView(container).setNegativeButton("取消", null)
+                .setPositiveButton("保存", null).create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            QuestionEntity entity;
             try {
-                entity = buildEntity(existing, types[type.getSelectedItemPosition()], prompt.getText().toString(),
-                        options.getText().toString(), answers.getText().toString(), explanation.getText().toString());
+                QuestionEntity entity = buildEntity(existing, types[type.getSelectedItemPosition()],
+                        prompt.getText().toString(), options.getText().toString(),
+                        answers.getText().toString(), explanation.getText().toString());
+                databaseExecutor.execute(() -> {
+                    if (existing == null) quizDao.insertQuestion(entity);
+                    else {
+                        entity.id = existing.getId();
+                        quizDao.updateQuestion(entity);
+                    }
+                    runOnUiThread(() -> {
+                        dialog.dismiss();
+                        loadQuestions();
+                    });
+                });
             } catch (IllegalArgumentException error) {
                 Toast.makeText(this, error.getMessage(), Toast.LENGTH_LONG).show();
-                return;
             }
-            databaseExecutor.execute(() -> {
-                if (existing == null) quizDao.insertQuestion(entity);
-                else {
-                    entity.id = existing.getId();
-                    quizDao.updateQuestion(entity);
-                }
-                runOnUiThread(() -> {
-                    if (isFinishing()) return;
-                    dialog.dismiss();
-                    loadQuestions();
-                });
-            });
         }));
         dialog.show();
     }
@@ -355,32 +327,26 @@ public class MainActivity extends Activity {
             if (!value.isEmpty()) optionList.add(value);
         }
         if (optionList.size() < 2) throw new IllegalArgumentException("至少填写两个选项");
-        if ("判断题".equals(type) && optionList.size() != 2) {
-            throw new IllegalArgumentException("判断题必须恰好有两个选项（如：正确、错误）");
-        }
+        if ("判断题".equals(type) && optionList.size() != 2)
+            throw new IllegalArgumentException("判断题必须恰好有两个选项");
         Set<Integer> answerSet = new HashSet<>();
         for (String token : answersText.split("[,，\\s]+")) {
             if (token.trim().isEmpty()) continue;
-            final int index;
             try {
-                index = Integer.parseInt(token.trim()) - 1;
+                int index = Integer.parseInt(token.trim()) - 1;
+                if (index < 0 || index >= optionList.size()) throw new IllegalArgumentException("答案序号超出选项范围");
+                answerSet.add(index);
             } catch (NumberFormatException error) {
                 throw new IllegalArgumentException("答案序号格式不正确");
             }
-            if (index < 0 || index >= optionList.size()) throw new IllegalArgumentException("答案序号超出选项范围");
-            answerSet.add(index);
         }
         if (answerSet.isEmpty()) throw new IllegalArgumentException("请至少指定一个正确答案");
-        if (!"多选题".equals(type) && answerSet.size() != 1) {
+        if (!"多选题".equals(type) && answerSet.size() != 1)
             throw new IllegalArgumentException("单选题和判断题只能设置一个正确答案");
-        }
         List<Integer> answerList = new ArrayList<>(answerSet);
         java.util.Collections.sort(answerList);
-        QuestionEntity entity = new QuestionEntity(type, cleanPrompt,
-                QuizConverters.stringsToJson(optionList), QuizConverters.integersToJson(answerList),
-                explanationText.trim());
-        if (existing != null) entity.id = existing.getId();
-        return entity;
+        return new QuestionEntity(type, cleanPrompt, QuizConverters.stringsToJson(optionList),
+                QuizConverters.integersToJson(answerList), explanationText.trim());
     }
 
     private EditText field(String hint, int inputType) {
@@ -393,8 +359,7 @@ public class MainActivity extends Activity {
 
     private void confirmDelete(Question question) {
         if (questions.size() <= 1) {
-            new AlertDialog.Builder(this).setTitle("无法删除")
-                    .setMessage("至少保留一道题目。")
+            new AlertDialog.Builder(this).setTitle("无法删除").setMessage("至少保留一道题目。")
                     .setPositiveButton("知道了", null).show();
             return;
         }
@@ -408,7 +373,6 @@ public class MainActivity extends Activity {
                     entity.id = question.getId();
                     quizDao.deleteQuestion(entity);
                     runOnUiThread(() -> {
-                        if (isFinishing()) return;
                         if (questionIndex >= questions.size() - 1) questionIndex = Math.max(0, questions.size() - 2);
                         selected.clear();
                         answered = false;
@@ -422,15 +386,15 @@ public class MainActivity extends Activity {
         boolean correct = selected.equals(new HashSet<>(q.getCorrectOptionIndexes()));
         attemptCount++;
         if (correct) correctCount++;
-        AttemptEntity attempt = new AttemptEntity(q.getId(),
-                QuizConverters.integersToJson(new ArrayList<>(selected)), correct, System.currentTimeMillis());
+        AttemptEntity attempt = new AttemptEntity(q.getId(), QuizConverters.integersToJson(new ArrayList<>(selected)),
+                correct, System.currentTimeMillis());
         render();
         databaseExecutor.execute(() -> {
             quizDao.insertAttempt(attempt);
             long mistakes = quizDao.getMistakeCount(q.getId());
             runOnUiThread(() -> {
                 currentQuestionMistakes = mistakes;
-                if (!isFinishing() && !managingQuestions) render();
+                if (!managingQuestions) render();
             });
         });
     }
@@ -441,8 +405,7 @@ public class MainActivity extends Activity {
         databaseExecutor.execute(() -> {
             long mistakes = quizDao.getMistakeCount(questionId);
             runOnUiThread(() -> {
-                if (!isFinishing() && !managingQuestions && !questions.isEmpty()
-                        && questions.get(questionIndex).getId() == questionId) {
+                if (!managingQuestions && questions.get(questionIndex).getId() == questionId) {
                     currentQuestionMistakes = mistakes;
                     render();
                 }
@@ -452,9 +415,8 @@ public class MainActivity extends Activity {
 
     private String answerLabels(Question q) {
         List<String> labels = new ArrayList<>();
-        for (Integer index : q.getCorrectOptionIndexes()) {
+        for (Integer index : q.getCorrectOptionIndexes())
             if (index >= 0 && index < q.getOptions().size()) labels.add(q.getOptions().get(index));
-        }
         return String.join("、", labels);
     }
 
@@ -463,15 +425,8 @@ public class MainActivity extends Activity {
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("*/*");
         intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
-                "application/pdf",
-                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                "application/msword"
-        });
-        try {
-            startActivityForResult(intent, REQUEST_IMPORT);
-        } catch (Exception e) {
-            Toast.makeText(this, "无法打开文件选择器", Toast.LENGTH_SHORT).show();
-        }
+                "application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/msword"});
+        startActivityForResult(intent, REQUEST_IMPORT);
     }
 
     @Override
@@ -485,18 +440,10 @@ public class MainActivity extends Activity {
                 int column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
                 if (column >= 0) name = cursor.getString(column);
             }
-        } catch (Exception ignored) {
-            // Some document providers do not expose display-name metadata.
-        }
+        } catch (Exception ignored) {}
         new AlertDialog.Builder(this).setTitle("文件已选择")
                 .setMessage(name + "\n\n当前版本已完成文件选择入口，PDF/Word 内容解析和题目识别尚未实现。")
                 .setPositiveButton("知道了", null).show();
-    }
-
-    private void showDatabaseError(String message) {
-        new AlertDialog.Builder(this).setTitle("题库加载失败").setMessage(message)
-                .setPositiveButton("重试", (dialog, which) -> loadQuestions())
-                .setNegativeButton("退出", (dialog, which) -> finish()).show();
     }
 
     private TextView text(String value, int sizeSp, int color, boolean bold) {
