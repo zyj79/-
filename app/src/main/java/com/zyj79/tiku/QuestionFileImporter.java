@@ -128,7 +128,7 @@ public final class QuestionFileImporter {
             Matcher answerMatcher = ANSWER_LINE.matcher(line);
             if (answerMatcher.find()) {
                 Matcher letters = LETTER.matcher(answerMatcher.group(1));
-                while (letters.find()) current.answerLetters.append(Character.toUpperCase(letters.group()));
+                while (letters.find()) current.answerLetters.append(Character.toUpperCase(letters.group().charAt(0)));
                 continue;
             }
             if (line.startsWith("解析") || line.startsWith("解答解析")) {
