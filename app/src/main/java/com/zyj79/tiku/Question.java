@@ -1,26 +1,31 @@
 package com.zyj79.tiku;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class Question {
     public enum Type { SINGLE, MULTIPLE, TRUE_FALSE }
 
+    private final long id;
+    private final String type;
     private final String prompt;
     private final List<String> options;
     private final List<Integer> correctOptionIndexes;
     private final String explanation;
-    private final Type type;
 
-    public Question(Type type, String prompt, List<String> options,
+    public Question(long id, String type, String prompt, List<String> options,
                     List<Integer> correctOptionIndexes, String explanation) {
+        this.id = id;
         this.type = type;
         this.prompt = prompt;
-        this.options = options;
-        this.correctOptionIndexes = correctOptionIndexes;
+        this.options = Collections.unmodifiableList(new ArrayList<>(options));
+        this.correctOptionIndexes = Collections.unmodifiableList(new ArrayList<>(correctOptionIndexes));
         this.explanation = explanation;
     }
 
-    public Type getType() { return type; }
+    public long getId() { return id; }
+    public String getType() { return type; }
     public String getPrompt() { return prompt; }
     public List<String> getOptions() { return options; }
     public List<Integer> getCorrectOptionIndexes() { return correctOptionIndexes; }
