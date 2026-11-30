@@ -1,5 +1,6 @@
 package com.zyj79.tiku;
 
+import androidx.annotation.NonNull;
 import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
@@ -9,12 +10,18 @@ public class QuestionEntity {
     @PrimaryKey(autoGenerate = true)
     public long id;
 
+    @NonNull
     public String type;
+    @NonNull
     @ColumnInfo(defaultValue = "'未分类'")
     public String subject;
+    @NonNull
     public String prompt;
+    @NonNull
     public String optionsJson;
+    @NonNull
     public String correctIndexesJson;
+    @NonNull
     public String explanation;
 
     public QuestionEntity(String type, String subject, String prompt, String optionsJson,

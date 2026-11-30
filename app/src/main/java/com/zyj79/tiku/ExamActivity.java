@@ -2,9 +2,9 @@ package com.zyj79.tiku;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.os.CountDownTimer;
-import android.graphics.Color;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
@@ -102,8 +102,8 @@ public class ExamActivity extends Activity {
             List<QuestionEntity> entities = dao.getRandomQuestions(count);
             List<Question> chosen = new ArrayList<>();
             for (QuestionEntity entity : entities) {
-                chosen.add(new Question(entity.id, entity.type, entity.prompt,
-                        QuizConverters.jsonToStrings(entity.optionsJson),
+                chosen.add(new Question(entity.id, entity.type, entity.subject,
+                        entity.prompt, QuizConverters.jsonToStrings(entity.optionsJson),
                         QuizConverters.jsonToIntegers(entity.correctIndexesJson), entity.explanation));
             }
             runOnUiThread(() -> {
@@ -152,7 +152,7 @@ public class ExamActivity extends Activity {
         answerSheet.setOnClickListener(v -> showAnswerSheet());
         header.addView(answerSheet);
         page.addView(header, params(0, 10));
-        page.addView(label("第 " + (currentIndex + 1) + " / " + examQuestions.size() + " 题 · " + q.getType(),
+        page.addView(label("第 " + (currentIndex + 1) + " / " + examQuestions.size() + " 题 · " + q.getSubject() + " · " + q.getType(),
                 14, Color.rgb(56, 103, 214), true), params(0, 10));
         TextView prompt = label(q.getPrompt(), 20, Color.rgb(28, 38, 58), true);
         prompt.setPadding(dp(16), dp(16), dp(16), dp(16));
@@ -257,7 +257,7 @@ public class ExamActivity extends Activity {
             if (answers.get(i) == null || answers.get(i).isEmpty()) unanswered++;
         }
         new AlertDialog.Builder(this).setTitle("确认交卷？")
-                .setMessage(unanswered == 0 ? "提交后将显示���试成绩。" : "还有 " + unanswered + " 道题未作答，仍要交卷吗？")
+                .setMessage(unanswered == 0 ? "提交后将显示考试成绩。" : "还有 " + unanswered + " 道题未作答，仍要交卷吗？")
                 .setNegativeButton("继续答题", null)
                 .setPositiveButton("交卷", (dialog, which) -> submitExam(false)).show();
     }
@@ -301,11 +301,7 @@ public class ExamActivity extends Activity {
                 Color.rgb(80, 90, 110), false), params(0, 16));
         Button review = new Button(this);
         review.setText("逐题复盘");
-        review.setOnClickListener(v -> {
-            reviewMode = true;
-            currentIndex = 0;
-            renderQuestion();
-        });
+        review.setOnClickListener(v -> { reviewMode = true; currentIndex = 0; renderQuestion(); });
         page.addView(review, params(0, 8));
         Button done = new Button(this);
         done.setText("返回练习");
