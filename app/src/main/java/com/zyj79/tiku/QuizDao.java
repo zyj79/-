@@ -31,6 +31,24 @@ public interface QuizDao {
     @Delete
     void deleteQuestion(QuestionEntity question);
 
+    @Query("SELECT * FROM subjects ORDER BY name COLLATE NOCASE ASC")
+    List<SubjectEntity> getAllSubjects();
+
+    @Insert
+    long insertSubject(SubjectEntity subject);
+
+    @Insert
+    void insertSubjects(List<SubjectEntity> subjects);
+
+    @Query("DELETE FROM subjects WHERE id = :id")
+    void deleteSubjectById(long id);
+
+    @Query("UPDATE questions SET subject = '未分类' WHERE subject = :subject")
+    void moveQuestionsToUnclassified(String subject);
+
+    @Query("SELECT COUNT(*) FROM questions WHERE subject = :subject")
+    int getQuestionCountForSubject(String subject);
+
     @Insert
     void insertAttempt(AttemptEntity attempt);
 
